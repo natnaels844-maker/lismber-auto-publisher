@@ -30,11 +30,16 @@ function unseal(value) {
     return JSON.parse(Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8"));
   } catch { return null; }
 }
+function appendCookie(res, value) {
+  const current = res.getHeader("Set-Cookie");
+  const list = current ? (Array.isArray(current) ? current : [current]) : [];
+  res.setHeader("Set-Cookie", [...list, value]);
+}
 function setCookie(res, name, value, maxAge) {
-  res.setHeader("Set-Cookie", name + "=" + encodeURIComponent(value) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge);
+  appendCookie(res, name + "=" + encodeURIComponent(value) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge);
 }
 function clearCookie(res, name) {
-  res.setHeader("Set-Cookie", name + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+  appendCookie(res, name + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
 }
 function getSession(req) {
   const value = cookieValue(req, COOKIE);
