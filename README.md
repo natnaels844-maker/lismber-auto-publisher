@@ -1,26 +1,54 @@
 # Lismber Auto Publisher
 
-Static website and legal-information pages for the Lismber Auto Publisher project.
+A Vercel web app for TikTok Login Kit and Content Posting API integration.
 
-## Files
-- `index.html` — landing page
-- `privacy.html` — draft privacy policy
-- `terms.html` — draft terms of service
-- `vercel.json` — clean routes for `/privacy` and `/terms`
-- `public/tiktokdvPZTalSlfsiDNA41Z2shXuvhpzpYH93.txt` — TikTok URL-prefix verification file
+## Included
+- TikTok web OAuth login with state validation.
+- Server-side token exchange; tokens are encrypted in a secure, HttpOnly cookie.
+- Basic profile lookup (`user.info.basic`).
+- Creator settings lookup for Direct Post.
+- Direct Post initialization (`video.publish`).
+- Draft upload initialization (`video.upload`).
+- Video transfer to TikTok's returned upload URL and publishing-status lookup.
 
-## Deploy on Vercel
-1. Import this GitHub repository into Vercel.
-2. Select the repository root as the project root.
-3. Use the Other framework preset; no build command or output directory is required for this static site.
-4. Deploy.
-5. Test the exact verification URL:
-   `https://YOUR-DEPLOYED-DOMAIN/tiktokdvPZTalSlfsiDNA41Z2shXuvhpzpYH93.txt`
-6. Confirm the response body is exactly:
-   `tiktok-developers-site-verification=dvPZTalSlfsiDNA41Z2shXuvhpzpYH93`
+## Deploy
+1. Import this repository into Vercel.
+2. Framework preset: Other. Root directory: repository root. No build command is required.
+3. Add the environment variables below under Vercel Project Settings → Environment Variables.
+4. Redeploy after adding or changing environment variables.
+5. In TikTok Developer Portal, configure Login Kit Web Redirect URI exactly as `https://YOUR-DEPLOYED-DOMAIN/api/tiktok/callback`.
+6. Replace `YOUR-DEPLOYED-DOMAIN` with the actual Vercel production domain and use it consistently in all settings.
 
-## Before public launch
-- Replace `REPLACE_WITH_PUBLIC_CONTACT_EMAIL` in the homepage and legal pages.
-- Replace the publication/effective date placeholders.
-- Review the legal pages against the actual implementation, including all connected providers, data transfers, retention, and deletion practices.
-- Do not claim TikTok publishing is available until the relevant API permissions and review requirements are satisfied.
+## Required Vercel environment variables
+- `TIKTOK_CLIENT_KEY` — Client key from TikTok Developer Portal.
+- `TIKTOK_CLIENT_SECRET` — Client secret from TikTok Developer Portal. Never expose it in browser code or commit it to GitHub.
+- `SESSION_SECRET` — A long random secret of at least 32 characters, used to encrypt the login session cookie.
+- `APP_BASE_URL` — Full production origin, e.g. `https://your-real-project.vercel.app`.
+- `TIKTOK_REDIRECT_URI` — Exact callback URL, e.g. `https://your-real-project.vercel.app/api/tiktok/callback`.
+
+Generate a session secret locally with `openssl rand -hex 32`. Do not send secrets in chat or commit them to this repository.
+
+## TikTok Developer Portal configuration
+- Platform: Web.
+- Login Kit Web Redirect URI: `https://YOUR-DEPLOYED-DOMAIN/api/tiktok/callback`.
+- Products: Login Kit and Content Posting API.
+- Scopes: `user.info.basic`, `video.publish`, and `video.upload` only if both posting modes are genuinely used.
+- For Direct Post, enable Direct Post in Content Posting API settings.
+- Add your deployed domain as a URL property where TikTok requires it.
+- Configure sandbox target users and sandbox scopes before first-review testing.
+
+## Important testing and review notes
+- This is an integration build, not proof of approval. It must be deployed and tested with the app's actual sandbox credentials before recording a demo or submitting for review.
+- TikTok's sandbox does not support public-video Content Posting API behavior. Use the sandbox's supported test flow and explain its limitations.
+- Until TikTok's Content Posting API audit is passed, direct posts are restricted to private visibility.
+- The browser-to-TikTok upload transfer must be tested on the deployed domain; browser/network restrictions or sandbox limitations may require adjusting the upload transport.
+- The browser sends the selected video to TikTok's temporary upload URL; Vercel functions do not receive the video file.
+- OAuth tokens are encrypted in a secure, HttpOnly cookie for this initial single-user build. This is not a multi-user database-backed production architecture. The session cookie is limited to the access-token lifetime; refresh-token rotation and persistent account management should be added before broader public use.
+- Never publish automatically without the user's explicit confirmation.
+- Legal pages remain drafts until the contact address, effective dates, actual data providers, retention/deletion process, and data flows are reviewed and completed.
+- Do not claim the integration is fully functional until login, creator-info retrieval, draft upload, direct-post test, and status retrieval have all been tested in the sandbox.
+
+## Legal and verification files
+- `/privacy` — Privacy policy draft.
+- `/terms` — Terms of service draft.
+- `/tiktokdvPZTalSlfsiDNA41Z2shXuvhpzpYH93.txt` — TikTok site-verification file. Confirm it is publicly accessible at the deployed root URL.
