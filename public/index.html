@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lismber Auto Publisher helps creators prepare short-form videos and publish them to TikTok.">
+<meta name="theme-color" content="#101827"><title>Lismber Auto Publisher</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--muted:#a8b4c7;--gold:#f5c76b;--line:#29364b;--green:#69d5a2}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 80% 0%,#24334b 0,transparent 42%),var(--bg);color:#f5f7fb}
+main{max-width:980px;margin:auto;padding:42px 20px 60px}.eyebrow{color:var(--gold);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:11px}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.05;letter-spacing:-.04em;margin:12px 0}.lead{font-size:17px;color:var(--muted);max-width:700px}
+.panel{margin-top:24px;padding:24px;border:1px solid var(--line);border-radius:18px;background:rgba(18,29,48,.92)}
+h2{font-size:20px;margin:0 0 12px}.muted{color:var(--muted)}a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}
+button,.button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:12px 18px;background:var(--gold);color:#171717;font-weight:750;cursor:pointer;text-decoration:none;font:inherit;font-weight:750}
+button.secondary{background:#24334b;color:#fff;border:1px solid #43536b}button:disabled{opacity:.55;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:flex;flex-direction:column;gap:7px;margin:12px 0}label{font-weight:650}.field input,.field textarea,.field select{width:100%;padding:12px;border:1px solid #43536b;border-radius:9px;background:#0b1424;color:#fff;font:inherit}
+.field textarea{min-height:90px;resize:vertical}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.status{padding:12px;border-radius:10px;background:#0b1424;border:1px solid var(--line);color:var(--muted);margin-top:14px;white-space:pre-wrap}.status.good{color:var(--green)}.status.bad{color:#ff9c9c}
+.hidden{display:none!important}.pill{display:inline-block;border:1px solid #66532d;color:var(--gold);border-radius:999px;padding:4px 10px;font-size:12px}
+footer{margin-top:34px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}main{padding-top:28px}.panel{padding:18px}}
+</style></head>
+<body><main>
+<div class="eyebrow">Creator workflow</div>
+<h1>Lismber<br><span style="color:var(--gold)">Auto Publisher</span></h1>
+<p class="lead">Prepare short videos, review captions, and send content to your authorized TikTok account. You stay in control of every publishing action.</p>
+<section class="panel">
+ <div class="row" style="justify-content:space-between"><h2>TikTok account</h2><span class="pill">Sandbox / review build</span></div>
+ <div id="account" class="muted">Checking connection…</div>
+ <div class="row" style="margin-top:14px"><a class="button" id="login" href="/api/tiktok/login">Continue with TikTok</a><button id="logout" class="secondary hidden" type="button">Disconnect</button></div>
+</section>
+<section class="panel">
+ <h2>Prepare and publish a video</h2>
+ <p class="muted">MP4 or MOV · Maximum 50 MB per video. Direct Post publishes after your confirmation. Draft upload sends the video to your TikTok inbox for you to finish in TikTok.</p>
+ <div class="field"><label for="video">Choose video</label><input id="video" type="file" accept="video/mp4,video/quicktime,.mp4,.mov"></div>
+ <div class="field"><label for="caption">Caption</label><textarea id="caption" maxlength="2200" placeholder="Write a caption and hashtags…"></textarea></div>
+ <div class="field"><label for="mode">Publishing method</label><select id="mode"><option value="direct">Direct Post (video.publish)</option><option value="draft">Upload to TikTok inbox (video.upload)</option></select></div>
+ <div id="directOptions">
+  <div class="field"><label for="privacy">Who can view this video?</label><select id="privacy"><option value="">Connect TikTok and load creator settings first</option></select></div>
+  <div class="grid">
+   <label><input id="comments" type="checkbox"> Disable comments</label>
+   <label><input id="duet" type="checkbox"> Disable Duet</label>
+   <label><input id="stitch" type="checkbox"> Disable Stitch</label>
+  </div>
+ </div>
+ <div class="field"><label><input id="confirm" type="checkbox"> I confirm that I own or have permission to publish this video, have reviewed the caption and settings, and authorize this action on my TikTok account.</label></div>
+ <div class="row"><button id="publish" type="button" disabled>Connect TikTok first</button><button id="creator" type="button" class="secondary">Refresh creator settings</button></div>
+ <div id="status" class="status" role="status" aria-live="polite">Connect your TikTok account to begin.</div>
+</section>
+<section class="panel"><h2>How it works</h2><p class="muted">Login Kit securely connects your TikTok account. Basic profile information confirms which account is connected. Content Posting API supports Direct Post and draft upload. The app requests an explicit confirmation before sending a video. TikTok may restrict direct posts to private visibility until the app passes its Content Posting API audit.</p></section>
+<nav class="row" style="margin-top:20px"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></nav>
+<footer>© <span id="year"></span> Lismber Auto Publisher. TikTok publishing is subject to TikTok approval, sandbox limitations, and account eligibility. Contact: REPLACE_WITH_PUBLIC_CONTACT_EMAIL</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let connected=false,creatorInfo=null;
+$("year").textContent=new Date().getFullYear();
+function message(text,type=""){const el=$("status");el.textContent=text;el.className="status "+type;}
+async function api(url,options={}){const r=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||"Request failed ("+r.status+")");return d;}
+async function loadAccount(){
+ try{const d=await api("/api/tiktok/me");if(!d.connected){connected=false;$("account").textContent="No TikTok account connected.";$("login").classList.remove("hidden");$("logout").classList.add("hidden");$("publish").disabled=true;$("publish").textContent="Connect TikTok first";return;}
+ connected=true;const p=d.profile||{};$("account").textContent="Connected: "+(p.display_name||"TikTok account");$("login").classList.add("hidden");$("logout").classList.remove("hidden");$("publish").disabled=false;$("publish").textContent="Continue";await loadCreator();
+ }catch(e){$("account").textContent=e.message;connected=false;}
+}
+async function loadCreator(){
+ if(!connected)return;
+ try{creatorInfo=await api("/api/tiktok/creator-info");const opts=creatorInfo.privacy_level_options||[];const sel=$("privacy");sel.innerHTML="";
+ opts.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v.replaceAll("_"," ").toLowerCase();sel.appendChild(o);});
+ if(!opts.length){const o=document.createElement("option");o.value="";o.textContent="No privacy options returned";sel.appendChild(o);}
+ $("comments").checked=!!creatorInfo.comment_disabled;$("duet").checked=!!creatorInfo.duet_disabled;$("stitch").checked=!!creatorInfo.stitch_disabled;
+ message("TikTok account connected. Creator settings loaded.","good");
+ }catch(e){message("Could not load creator settings: "+e.message,"bad");}
+}
+$("creator").addEventListener("click",loadCreator);
+$("mode").addEventListener("change",()=>{$("directOptions").classList.toggle("hidden",$("mode").value==="draft");});
+$("confirm").addEventListener("change",()=>{$("publish").disabled=!connected||!$("confirm").checked;});
+$("logout").addEventListener("click",async()=>{try{await api("/api/tiktok/logout",{method:"POST",body:"{}"});creatorInfo=null;connected=false;await loadAccount();message("TikTok disconnected.");}catch(e){message(e.message,"bad");}});
+$("publish").addEventListener("click",async()=>{
+ const file=$("video").files[0],mode=$("mode").value,caption=$("caption").value.trim();
+ if(!connected)return message("Connect TikTok first.","bad");
+ if(!file)return message("Choose an MP4 or MOV video first.","bad");
+ if(!/\.(mp4|mov)$/i.test(file.name))return message("Only MP4 and MOV files are supported.","bad");
+ if(file.size>50*1024*1024)return message("The selected video is larger than 50 MB.","bad");
+ if(!$("confirm").checked)return message("Please confirm that you approve this publishing action.","bad");
+ if(mode==="direct"&&(!$("privacy").value||!caption))return message("Direct Post requires a caption and a privacy setting.","bad");
+ const chunkSize=Math.max(5*1024*1024,Math.min(64*1024*1024,file.size));
+ const total=Math.ceil(file.size/chunkSize);
+ $("publish").disabled=true;
+ try{
+  message("Preparing upload with TikTok…");
+  const init=await api("/api/tiktok/publish-init",{method:"POST",body:JSON.stringify({
+   mode,title:caption,privacy_level:$("privacy").value,video_size:file.size,chunk_size:chunkSize,total_chunk_count:total,
+   disable_comment:$("comments").checked,disable_duet:$("duet").checked,disable_stitch:$("stitch").checked
+  })});
+  if(!init.upload_url||!init.publish_id)throw new Error("TikTok did not return an upload URL and publish ID.");
+  for(let i=0;i<total;i++){
+   const start=i*chunkSize,end=Math.min(start+chunkSize,file.size),part=file.slice(start,end);
+   message("Uploading video to TikTok… "+(i+1)+" of "+total);
+   const up=await fetch(init.upload_url,{method:"PUT",headers:{"Content-Type":file.type||"video/mp4","Content-Range":"bytes "+start+"-"+(end-1)+"/"+file.size},body:part});
+   if(!up.ok)throw new Error("TikTok video transfer failed ("+up.status+").");
+  }
+  message("Video uploaded. Checking TikTok processing status…");
+  const st=await api("/api/tiktok/publish-status",{method:"POST",body:JSON.stringify({publish_id:init.publish_id})});
+  message("TikTok accepted the request. Status: "+(st.status||"processing")+". "+(mode==="draft"?"Check your TikTok inbox to finish and publish the draft.":"Direct Post processing may take a short time. Refresh status later if needed."),"good");
+ }catch(e){message("Publishing did not complete: "+e.message,"bad");}
+ finally{$("publish").disabled=!connected||!$("confirm").checked;}
+});
+if(new URLSearchParams(location.search).has("connected"))message("TikTok authorization completed. Loading your account…","good");
+if(new URLSearchParams(location.search).has("tiktok_error"))message("TikTok authorization: "+new URLSearchParams(location.search).get("tiktok_error"),"bad");
+loadAccount();
+</script></body></html>
